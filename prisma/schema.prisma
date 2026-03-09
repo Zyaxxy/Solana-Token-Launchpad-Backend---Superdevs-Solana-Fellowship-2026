@@ -1,0 +1,90 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  id        Int        @id @default(autoincrement())
+  email     String     @unique
+  password  String
+  name      String
+  launches  Launch[]
+  purchases Purchase[]
+}
+
+model Launch {
+  id            Int         @id @default(autoincrement())
+  creatorId     Int
+  name          String
+  symbol        String
+  totalSupply   Int
+  pricePerToken Float
+  startsAt      DateTime
+  endsAt        DateTime
+  maxPerWallet  Int
+  description   String
+  creator       User        @relation(fields: [creatorId], references: [id])
+  tiers         Tier[]
+  vesting       Vesting?
+  whitelist     Whitelist[]
+  referrals     Referral[]
+  purchases     Purchase[]
+}
+
+model Tier {
+  id            Int    @id @default(autoincrement())
+  launchId      Int
+  minAmount     Int
+  maxAmount     Int
+  pricePerToken Float
+  launch        Launch @relation(fields: [launchId], references: [id], onDelete: Cascade)
+}
+
+model Vesting {
+  id          Int    @id @default(autoincrement())
+  launchId    Int    @unique
+  cliffDays   Int
+  vestingDays Int
+  tgePercent  Float
+  launch      Launch @relation(fields: [launchId], references: [id], onDelete: Cascade)
+}
+
+model Whitelist {
+  id       Int    @id @default(autoincrement())
+  launchId Int
+  address  String
+  launch   Launch @relation(fields: [launchId], references: [id], onDelete: Cascade)
+
+  @@unique([launchId, address])
+}
+
+model Referral {
+  id              Int        @id @default(autoincrement())
+  launchId        Int
+  code            String
+  discountPercent Float
+  maxUses         Int
+  usedCount       Int        @default(0)
+  launch          Launch     @relation(fields: [launchId], references: [id], onDelete: Cascade)
+  purchases       Purchase[]
+
+  @@unique([launchId, code])
+}
+
+model Purchase {
+  id            Int       @id @default(autoincrement())
+  launchId      Int
+  userId        Int
+  walletAddress String
+  amount        Int
+  totalCost     Float
+  txSignature   String    @unique
+  referralId    Int?
+  createdAt     DateTime  @default(now())
+  launch        Launch    @relation(fields: [launchId], references: [id])
+  user          User      @relation(fields: [userId], references: [id])
+  referral      Referral? @relation(fields: [referralId], references: [id])
+}
